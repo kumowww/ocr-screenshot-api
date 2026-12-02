@@ -1,0 +1,12 @@
+{
+  "name": "ocr-screenshot-api",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "tesseract.js": "^5.1.1"
+  }
+}
