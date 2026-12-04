@@ -4,19 +4,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OCR Scanner + API | kumowww</title>
+<<<<<<< HEAD
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <style>
     :root { --bg: #000; --card: #0e0e0e; --border: #262626; --text: #fff; --muted: #9ca3af; }
+=======
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root { --bg: #000000; --card: #0e0e0e; --border: #262626; --text: #ffffff; --muted: #9ca3af; }
+>>>>>>> a6f3039934b905934e5606ed235deb165bc46d0e
     * { box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
     .container { max-width: 960px; margin: 0 auto; }
     h1 { font-size: 1.5rem; margin-bottom: 6px; }
+<<<<<<< HEAD
     p.sub { color: var(--muted); margin: 0 0 24px; font-size: 0.9rem; }
+=======
+    p.sub { color: var(--muted); margin-top: 0; margin-bottom: 24px; font-size: 0.9rem; }
+>>>>>>> a6f3039934b905934e5606ed235deb165bc46d0e
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
     .dropzone { border: 1px dashed #4b5563; border-radius: 6px; padding: 28px 16px; text-align: center; cursor: pointer; transition: 0.2s; }
+<<<<<<< HEAD
     .dropzone:hover { border-color: #fff; background: #141414; }
+=======
+    .dropzone:hover { border-color: #ffffff; background: #141414; }
+>>>>>>> a6f3039934b905934e5606ed235deb165bc46d0e
     .row { display: flex; gap: 8px; margin-top: 12px; }
     input[type="text"], select { width: 100%; background: #000; border: 1px solid var(--border); color: #fff; padding: 10px; border-radius: 6px; }
     button { background: #fff; color: #000; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; }
@@ -31,12 +45,20 @@
 <body>
   <div class="container">
     <h1>OCR Screenshot & Image Scanner</h1>
+<<<<<<< HEAD
     <p class="sub">Paste a screenshot with Ctrl+V, drop a file, or enter an image URL.</p>
+=======
+    <p class="sub">Paste a screenshot with <b>Ctrl + V</b>, drop a file, or load an image from a URL.</p>
+>>>>>>> a6f3039934b905934e5606ed235deb165bc46d0e
 
     <div class="grid">
       <div class="card">
         <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+<<<<<<< HEAD
           Click to choose a file, drag & drop here, or press <b>Ctrl+V</b>
+=======
+          Click to choose a file, drag & drop here, or press <b>Ctrl + V</b>
+>>>>>>> a6f3039934b905934e5606ed235deb165bc46d0e
           <input type="file" id="fileInput" accept="image/*" hidden />
         </div>
 
@@ -72,14 +94,20 @@
     </div>
 
     <div class="card" style="margin-top: 20px;">
+<<<<<<< HEAD
       <strong>REST API: <code>POST /api/ocr</code></strong>
       <pre>curl -X POST https://YOUR_DOMAIN/api/ocr \
+=======
+      <strong>REST API Endpoint: <code>POST /api/ocr</code></strong>
+      <pre>curl -X POST https://YOUR_VERCEL_DOMAIN/api/ocr \
+>>>>>>> a6f3039934b905934e5606ed235deb165bc46d0e
   -H "Content-Type: application/json" \
   -d '{"image_url": "https://example.com/image.png", "lang": "eng+deu+rus"}'</pre>
     </div>
   </div>
 
   <script>
+<<<<<<< HEAD
     const LANG_LABELS = { de: 'German (DE)', en: 'English (EN)', ru: 'Russian (RU)', unknown: 'Unknown' };
     const DE_WORDS = ['und', 'der', 'die', 'das', 'für', 'mit', 'bei', 'als', 'ist', 'nicht', 'von', 'zu', 'ein', 'eine', 'sie', 'wir', 'auch', 'oder'];
     const EN_WORDS = ['the', 'and', 'of', 'to', 'is', 'are', 'for', 'with', 'that', 'this', 'you', 'your', 'be', 'on', 'at', 'or', 'by', 'from', 'it', 'not', 'have', 'was'];
@@ -109,11 +137,35 @@
     $('fileInput').addEventListener('change', (e) => loadFile(e.target.files[0]));
 
     const dz = $('dropzone');
+=======
+    let currentImage = null;
+    const preview = document.getElementById('preview');
+    const scanBtn = document.getElementById('scanBtn');
+
+    function setImage(src) {
+      currentImage = src;
+      preview.src = src;
+      preview.style.display = 'block';
+      scanBtn.disabled = false;
+      document.getElementById('statusBadge').textContent = 'Image loaded';
+    }
+
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => setImage(reader.result);
+      reader.readAsDataURL(file);
+    });
+
+    const dz = document.getElementById('dropzone');
+>>>>>>> a6f3039934b905934e5606ed235deb165bc46d0e
     dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.style.borderColor = '#fff'; });
     dz.addEventListener('dragleave', () => { dz.style.borderColor = '#4b5563'; });
     dz.addEventListener('drop', (e) => {
       e.preventDefault();
       dz.style.borderColor = '#4b5563';
+<<<<<<< HEAD
       loadFile(e.dataTransfer.files[0]);
     });
 
@@ -123,11 +175,30 @@
         if (item.type.startsWith('image/')) {
           loadFile(item.getAsFile());
           break;
+=======
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => setImage(reader.result);
+        reader.readAsDataURL(file);
+      }
+    });
+
+    window.addEventListener('paste', (e) => {
+      const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+      for (const item of items) {
+        if (item.type.indexOf('image') !== -1) {
+          const blob = item.getAsFile();
+          const reader = new FileReader();
+          reader.onload = () => setImage(reader.result);
+          reader.readAsDataURL(blob);
+>>>>>>> a6f3039934b905934e5606ed235deb165bc46d0e
         }
       }
     });
 
     function loadFromUrl() {
+<<<<<<< HEAD
       const url = $('urlInput').value.trim();
       if (!/^https?:\/\//i.test(url)) { setStatus('Enter a valid http(s) URL'); return; }
       current = { kind: 'url', url };
@@ -186,13 +257,54 @@
         alert('Could not read the image: ' + err.message);
       } finally {
         $('scanBtn').disabled = false;
+=======
+      const url = document.getElementById('urlInput').value.trim();
+      if (!url) return;
+      setImage(url);
+    }
+
+    function detectLanguage(text) {
+      if (!text) return 'Unknown';
+      const ru = (text.match(/[а-яА-ЯёЁ]/g) || []).length;
+      const de = (text.match(/[äöüßÄÖÜ]/g) || []).length + (text.match(/\b(und|der|die|das|für|mit|bei|als)\b/gi) || []).length;
+      if (ru > 3) return 'Russian (RU)';
+      if (de >= 2) return 'German (DE)';
+      return 'English (EN)';
+    }
+
+    async function runOCR() {
+      if (!currentImage) return;
+      const statusBadge = document.getElementById('statusBadge');
+      scanBtn.disabled = true;
+      statusBadge.textContent = 'Scanning...';
+
+      try {
+        const lang = document.getElementById('langSelect').value;
+        const result = await Tesseract.recognize(currentImage, lang);
+        const text = result.data.text.trim();
+        document.getElementById('outputText').value = text;
+        document.getElementById('langBadge').textContent = 'Language: ' + detectLanguage(text);
+        document.getElementById('confBadge').textContent = 'Confidence: ' + Math.round(result.data.confidence) + '%';
+        statusBadge.textContent = 'Done';
+      } catch (err) {
+        statusBadge.textContent = 'Load or CORS error';
+        alert('Unable to read image directly. Try downloading it or calling /api/ocr.');
+      } finally {
+        scanBtn.disabled = false;
+>>>>>>> a6f3039934b905934e5606ed235deb165bc46d0e
       }
     }
 
     function copyResult() {
+<<<<<<< HEAD
       const text = $('outputText').value;
       if (!text) return;
       navigator.clipboard.writeText(text).then(() => setStatus('Copied'));
+=======
+      const area = document.getElementById('outputText');
+      area.select();
+      document.execCommand('copy');
+>>>>>>> a6f3039934b905934e5606ed235deb165bc46d0e
     }
   </script>
 </body>
