@@ -1,0 +1,9 @@
+{
+  "outputDirectory": "public",
+  "functions": {
+    "api/ocr.js": {
+      "maxDuration": 60,
+      "memory": 1024
+    }
+  }
+}

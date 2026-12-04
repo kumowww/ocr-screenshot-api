@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OCR Scanner + API | kumowww</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <style>
+    :root { --bg: #000; --card: #0e0e0e; --border: #262626; --text: #fff; --muted: #9ca3af; }
+    * { box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin-bottom: 6px; }
+    p.sub { color: var(--muted); margin: 0 0 24px; font-size: 0.9rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
+    .dropzone { border: 1px dashed #4b5563; border-radius: 6px; padding: 28px 16px; text-align: center; cursor: pointer; transition: 0.2s; }
+    .dropzone:hover { border-color: #fff; background: #141414; }
+    .row { display: flex; gap: 8px; margin-top: 12px; }
+    input[type="text"], select { width: 100%; background: #000; border: 1px solid var(--border); color: #fff; padding: 10px; border-radius: 6px; }
+    button { background: #fff; color: #000; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #1f1f1f; color: #fff; border: 1px solid var(--border); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    img#preview { max-width: 100%; max-height: 240px; margin-top: 14px; border-radius: 6px; border: 1px solid var(--border); display: none; }
+    textarea { width: 100%; height: 220px; background: #000; border: 1px solid var(--border); color: #fff; padding: 12px; border-radius: 6px; resize: vertical; margin-top: 10px; }
+    .badge { display: inline-block; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: 0.8rem; margin-right: 8px; }
+    pre { background: #000; border: 1px solid var(--border); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.82rem; color: #d1d5db; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>OCR Screenshot & Image Scanner</h1>
+    <p class="sub">Paste a screenshot with Ctrl+V, drop a file, or enter an image URL.</p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+          Click to choose a file, drag & drop here, or press <b>Ctrl+V</b>
+          <input type="file" id="fileInput" accept="image/*" hidden />
+        </div>
+
+        <div class="row">
+          <input type="text" id="urlInput" placeholder="https://example.com/screenshot.png" />
+          <button class="secondary" onclick="loadFromUrl()">URL</button>
+        </div>
+
+        <div class="row">
+          <select id="langSelect">
+            <option value="eng+deu+rus">Auto (EN + DE + RU)</option>
+            <option value="deu">German (DE)</option>
+            <option value="eng">English (EN)</option>
+            <option value="rus">Russian (RU)</option>
+          </select>
+          <button id="scanBtn" onclick="runOCR()" disabled>Scan Text</button>
+        </div>
+
+        <img id="preview" alt="Preview" />
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="badge" id="langBadge">Language: -</span>
+          <span class="badge" id="confBadge">Confidence: -</span>
+          <span class="badge" id="statusBadge">Ready</span>
+        </div>
+        <textarea id="outputText" placeholder="Extracted text will appear here..."></textarea>
+        <div class="row">
+          <button class="secondary" onclick="copyResult()">Copy Text</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+      <strong>REST API: <code>POST /api/ocr</code></strong>
+      <pre>curl -X POST https://YOUR_DOMAIN/api/ocr \
+  -H "Content-Type: application/json" \
+  -d '{"image_url": "https://example.com/image.png", "lang": "eng+deu+rus"}'</pre>
+    </div>
+  </div>
+
+  <script>
+    const LANG_LABELS = { de: 'German (DE)', en: 'English (EN)', ru: 'Russian (RU)', unknown: 'Unknown' };
+    const DE_WORDS = ['und', 'der', 'die', 'das', 'für', 'mit', 'bei', 'als', 'ist', 'nicht', 'von', 'zu', 'ein', 'eine', 'sie', 'wir', 'auch', 'oder'];
+    const EN_WORDS = ['the', 'and', 'of', 'to', 'is', 'are', 'for', 'with', 'that', 'this', 'you', 'your', 'be', 'on', 'at', 'or', 'by', 'from', 'it', 'not', 'have', 'was'];
+
+    let current = null; // { kind: 'file', dataUrl } or { kind: 'url', url }
+    const $ = (id) => document.getElementById(id);
+
+    function setStatus(text) { $('statusBadge').textContent = text; }
+
+    function showPreview(src) {
+      $('preview').src = src;
+      $('preview').style.display = 'block';
+      $('scanBtn').disabled = false;
+    }
+
+    function loadFile(file) {
+      if (!file || !file.type.startsWith('image/')) { setStatus('Not an image'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        current = { kind: 'file', dataUrl: reader.result };
+        showPreview(reader.result);
+        setStatus('Image loaded');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    $('fileInput').addEventListener('change', (e) => loadFile(e.target.files[0]));
+
+    const dz = $('dropzone');
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.style.borderColor = '#fff'; });
+    dz.addEventListener('dragleave', () => { dz.style.borderColor = '#4b5563'; });
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.style.borderColor = '#4b5563';
+      loadFile(e.dataTransfer.files[0]);
+    });
+
+    window.addEventListener('paste', (e) => {
+      const items = (e.clipboardData && e.clipboardData.items) || [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          loadFile(item.getAsFile());
+          break;
+        }
+      }
+    });
+
+    function loadFromUrl() {
+      const url = $('urlInput').value.trim();
+      if (!/^https?:\/\//i.test(url)) { setStatus('Enter a valid http(s) URL'); return; }
+      current = { kind: 'url', url };
+      showPreview(url);
+      setStatus('URL loaded');
+    }
+
+    function detectLanguage(text) {
+      if (!text || !text.trim()) return 'unknown';
+      const cyrillic = (text.match(/[а-яё]/gi) || []).length;
+      const latin = (text.match(/[a-zäöüß]/gi) || []).length;
+      if (cyrillic > 3 && cyrillic >= latin) return 'ru';
+      const words = text.toLowerCase().match(/[a-zäöüß]+/g) || [];
+      let de = (text.match(/[äöüß]/gi) || []).length;
+      let en = 0;
+      for (const w of words) {
+        if (DE_WORDS.includes(w)) de++;
+        if (EN_WORDS.includes(w)) en++;
+      }
+      if (de === 0 && en === 0) return cyrillic > 0 ? 'ru' : 'unknown';
+      return de > en ? 'de' : 'en';
+    }
+
+    async function scanInBrowser(dataUrl, lang) {
+      const result = await Tesseract.recognize(dataUrl, lang);
+      const text = result.data.text.trim();
+      return { text, language: detectLanguage(text), confidence: Math.round(result.data.confidence) };
+    }
+
+    async function scanOnServer(url, lang) {
+      const response = await fetch('/api/ocr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image_url: url, lang }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || 'Server error');
+      return { text: data.text, language: data.language, confidence: data.confidence };
+    }
+
+    async function runOCR() {
+      if (!current) return;
+      const lang = $('langSelect').value;
+      $('scanBtn').disabled = true;
+      setStatus(current.kind === 'url' ? 'Scanning on server...' : 'Scanning in browser...');
+      try {
+        const result = current.kind === 'url'
+          ? await scanOnServer(current.url, lang)
+          : await scanInBrowser(current.dataUrl, lang);
+        $('outputText').value = result.text;
+        $('langBadge').textContent = 'Language: ' + (LANG_LABELS[result.language] || result.language);
+        $('confBadge').textContent = 'Confidence: ' + result.confidence + '%';
+        setStatus('Done');
+      } catch (err) {
+        setStatus('Error');
+        alert('Could not read the image: ' + err.message);
+      } finally {
+        $('scanBtn').disabled = false;
+      }
+    }
+
+    function copyResult() {
+      const text = $('outputText').value;
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => setStatus('Copied'));
+    }
+  </script>
+</body>
+</html>
