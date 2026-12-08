@@ -1,114 +1,44 @@
-<<<<<<< HEAD
-# OCR Screenshot & Image Scanner + REST API
+# OCR Screenshot & Image Scanner
 
-Web app and serverless REST API for extracting text from screenshots and images.
-Languages: English, German and Russian, detected automatically.
+A small browser-based OCR app and Vercel serverless API for extracting text from screenshots and images. English, German, and Russian are supported.
 
 ## Features
 
-- Three ways to add an image: file upload (drag & drop or file picker), clipboard paste (Ctrl+V / Cmd+V), image URL.
-- Files and pasted images are scanned in the browser with Tesseract.js (no server needed).
-- Image URLs are scanned on the server (`POST /api/ocr`), so the browser does not need CORS access to the image.
-- Language detection: `de`, `en`, `ru` or `unknown`.
-- Input checks: allowed languages only, images up to 5 MB, public http(s) URLs only.
-
-## Project structure
-
-```
-api/ocr.js              Serverless function, POST /api/ocr
-lib/validate.js         Request validation and URL safety checks
-lib/detectLanguage.js   Language detection heuristic
-public/index.html       Web interface (served at /)
-test/                   Unit tests (node:test)
-vercel.json             Output directory and function limits
-.github/workflows/      CI: runs the unit tests on every push
-```
-
-## Tests
-
-```bash
-npm install
-npm test
-```
+- Choose an image file, drag and drop it, paste a screenshot with Ctrl+V / Cmd+V, or enter an image URL.
+- Recognize local files and clipboard images in the browser with Tesseract.js; image URLs are processed by `/api/ocr`.
+- Show the detected language, confidence, and extracted text, with a copy button.
+- Dark-first interface, responsive layout, and a moon/sun theme switch whose preference is saved locally.
+- Image uploads are limited to 5 MB. URL inputs must be public HTTP(S) image URLs.
 
 ## Run locally
 
 ```bash
 npm install
-npm i -g vercel
-vercel dev
+npx vercel dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. You can also run the unit tests with `npm test`.
 
-## Deploy on Vercel
+## Deploy to Vercel
 
-1. Push the repository to GitHub.
-2. In Vercel: "Add New Project", import the repository, keep the framework as "Other", deploy.
-3. `vercel.json` sets `outputDirectory` to `public`, so the web UI is served at `/` and the API at `/api/ocr`.
+Import this repository into Vercel with the framework preset set to **Other**. The `vercel.json` configuration serves the app from `public/` and exposes the function at `/api/ocr`.
 
 ## API
 
-`POST /api/ocr` with `Content-Type: application/json`.
-
-Body, one of:
-- `image_url`: public http(s) URL of a PNG, JPEG or other image
-- `image_base64`: base64 image data, with or without a `data:image/...;base64,` prefix
-
-Optional `lang`: any combination of `eng`, `deu`, `rus` joined with `+`. Default: `eng+deu+rus`.
-
-```bash
-curl -X POST https://YOUR_DOMAIN/api/ocr \
-  -H "Content-Type: application/json" \
-  -d '{"image_url": "https://example.com/screenshot.png", "lang": "eng+deu"}'
-```
-
-Success (200):
+`POST /api/ocr`, JSON body:
 
 ```json
-{ "success": true, "language": "de", "confidence": 91, "processing_ms": 2350, "text": "..." }
+{ "image_url": "https://example.com/image.png", "lang": "eng+deu+rus" }
 ```
 
-Errors: 400 invalid input, 405 wrong method, 408 image download timed out, 413 image larger than 5 MB, 500 OCR failed.
+Alternatively, send `image_base64` with a base64 string or `data:image/...;base64,...` value. Supported OCR language codes are `eng`, `deu`, and `rus` (combine with `+`). The API returns `language`, `confidence`, `processing_ms`, and `text`.
 
-## Limits
+## Notes
 
-- Serverless functions have a time limit. `vercel.json` sets 60 seconds; check the limit of your Vercel plan.
-- Language data is downloaded on the first request of a new instance, so the first call can be slow.
-- Recognition quality depends on resolution and font. Clean screenshots work best.
-- URLs that point to localhost or private networks are refused.
+- Browser OCR downloads the selected Tesseract language data on first use, so that first scan can take a little longer.
+- URL OCR runs on Vercel and rejects private/local addresses and redirects. Serverless duration and memory limits depend on your Vercel plan.
+- Results are approximate; image quality and text size affect accuracy.
 
 ## Author
 
 [github.com/kumowww](https://github.com/kumowww)
-=======
-# OCR Screenshot & Image Scanner + REST API (`kumowww`)
-
-Web application and serverless REST API for extracting text from screenshots and images with automatic language detection (EN / DE / RU).
-
-## Features
-- **Three image input methods**:
-  1. File upload (`Drag & Drop` or file picker).
-  2. Clipboard paste (`Ctrl + V` / `Cmd + V`).
-  3. Direct image URL loading.
-- **Automatic language detection**: detects English, German, and Russian text.
-- **REST API (`/api/ocr`)**: accepts JSON (`image_url` or `image_base64`) and returns extracted text, detected language, confidence score, and processing time.
-
-## Quick Start
-```bash
-npm install
-npm run dev
-```
-
-## Deploy on Vercel
-Configured for Vercel (`vercel.json` + `/api/ocr.js`):
-1. Push the repository to GitHub (`github.com/kumowww/ocr-screenshot-api`).
-2. Import the repository into [Vercel](https://vercel.com) and deploy.
-
-## API Example
-```bash
-curl -X POST https://your-app.vercel.app/api/ocr \
-  -H "Content-Type: application/json" \
-  -d '{"image_url": "https://example.com/screenshot.png", "lang": "eng+deu+rus"}'
-```
->>>>>>> a6f3039934b905934e5606ed235deb165bc46d0e
