@@ -1,20 +1,12 @@
 {
   "name": "ocr-screenshot-api",
-<<<<<<< HEAD
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
-  "description": "OCR screenshot scanner and REST API (EN/DE/RU) for Vercel",
+  "description": "OCR image scanner and REST API (English, German, Russian)",
   "engines": { "node": ">=20" },
   "scripts": {
     "dev": "vercel dev",
-    "test": "node --test test/detectLanguage.test.js test/validate.test.js"
-=======
-  "version": "1.0.0",
-  "private": true,
-  "scripts": {
-    "dev": "vercel dev",
-    "start": "node server.js"
->>>>>>> a6f3039934b905934e5606ed235deb165bc46d0e
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "tesseract.js": "^5.1.1"
