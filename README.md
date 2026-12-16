@@ -1,45 +1,62 @@
-# OCR Screenshot & Image Scanner
+# Textlens — OCR Screenshot & Image Scanner
 
-A browser-based OCR app and Vercel serverless API for extracting text from screenshots and images. The interface is available in English, German, and Russian; OCR supports 12 languages.
+Textlens extracts text from screenshots and images. Use it in your browser or send an image to the Vercel API.
+
+The interface is available in English, German, and Russian. OCR supports 12 languages.
 
 ## Features
 
-- Choose an image file, drag and drop it, paste a screenshot with Ctrl+V / Cmd+V, or enter an image URL.
-- Recognize local files and clipboard images in the browser with Tesseract.js; image URLs are processed by `/api/ocr`.
-- Select a language for OCR or use automatic detection across English, German, and Russian.
-- Show the detected language, confidence, and extracted text, with a copy button.
-- Dark-first interface, responsive layout, and a moon/sun theme switch whose preference is saved locally.
-- Image uploads are limited to 5 MB. URL inputs must be public HTTP(S) image URLs.
+- Upload, drag and drop, or paste an image from the clipboard.
+- Recognize an image from a public HTTP(S) URL.
+- Run OCR in the browser for local images or through the API for image URLs.
+- Choose an OCR language or use automatic detection for English, German, and Russian.
+- View the recognized text, detected language, and confidence; copy the result.
+- Switch between dark and light themes. Your theme and interface language preferences are saved locally.
+- Image uploads are limited to 5 MB.
 
 ## Run locally
+
+Requires Node.js 20 or later.
 
 ```bash
 npm install
 npx vercel dev
 ```
 
-Open http://localhost:3000. You can also run the unit tests with `npm test`.
+Open http://localhost:3000. Run the tests with:
+
+```bash
+npm test
+```
 
 ## Deploy to Vercel
 
-Import this repository into Vercel with the framework preset set to **Other**. The `vercel.json` configuration serves the app from `public/` and exposes the function at `/api/ocr`.
+Import this repository into Vercel and set the framework preset to **Other**. The `vercel.json` configuration serves the app from `public/` and configures the `/api/ocr` function.
 
 ## API
 
-`POST /api/ocr`, JSON body:
+Send a `POST` request to `/api/ocr` with a JSON body containing an image URL:
 
 ```json
-{ "image_url": "https://example.com/image.png", "lang": "eng+deu+rus" }
+{
+  "image_url": "https://example.com/image.png",
+  "lang": "eng+deu+rus"
+}
 ```
 
-Alternatively, send `image_base64` with a base64 string or `data:image/...;base64,...` value. Supported OCR language codes are `eng`, `rus`, `deu`, `spa`, `fra`, `ita`, `por`, `pol`, `ukr`, `tur`, `jpn`, and `chi_sim`; combine codes with `+` to recognize multiple languages. The API returns `language`, `confidence`, `processing_ms`, and `text`.
+Alternatively, provide `image_base64` as a base64 string or a `data:image/...;base64,...` value.
+
+Supported OCR language codes: `eng`, `rus`, `deu`, `spa`, `fra`, `ita`, `por`, `pol`, `ukr`, `tur`, `jpn`, and `chi_sim`. Combine codes with `+` to recognize multiple languages.
+
+The API returns `language`, `confidence`, `processing_ms`, and `text`.
 
 ## Notes
 
-- Browser OCR downloads the selected Tesseract language data on first use, so that first scan can take a little longer.
-- Interface translations are maintained in `public/locales/languages.js`.
-- URL OCR runs on Vercel and rejects private/local addresses and redirects. Serverless duration and memory limits depend on your Vercel plan.
-- Results are approximate; image quality and text size affect accuracy.
+- The browser downloads Tesseract language data on first use; the first scan may take longer.
+- Interface translations are in `public/locales/languages.js`.
+- The site icon is `public/favicon.svg`.
+- URL OCR rejects private or local addresses and redirects. Vercel function limits depend on your plan.
+- OCR results may vary with image quality and text size.
 
 ## Author
 
