@@ -19,6 +19,18 @@ npx vercel dev
 
 Open http://localhost:3000. You can also run the unit tests with `npm test`.
 
+## Tests
+
+Run the unit tests with `npm test`. Browser integration checks use Playwright; HTTP API checks use Node.js's built-in test runner and `fetch`:
+
+```bash
+npm install
+npx playwright install chromium
+npm run test:integration
+```
+
+The integration command starts a local test server that serves the page and invokes the actual `/api/ocr` handler, then runs browser and HTTP contract checks. API tests cover method handling, CORS preflight, and request validation without making external image requests. Newman was intentionally omitted because its dependency tree included critical and high-severity audit findings; the API tests use built-in Node.js instead.
+
 ## Deploy to Vercel
 
 Import this repository into Vercel with the framework preset set to **Other**. The `vercel.json` configuration serves the app from `public/` and exposes the function at `/api/ocr`.
