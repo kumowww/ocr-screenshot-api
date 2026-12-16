@@ -4,7 +4,41 @@ const path = require('node:path');
 const ocr = require('../../api/ocr');
 
 const port = Number(process.env.PORT || 3000);
-const page = fs.readFileSync(path.join(__dirname, '../../public/index.html'));
+const publicDirectory = path.resolve(__dirname, '../../public');
+const contentTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
+
+function servePublicFile(pathname, response) {
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(pathname);
+  } catch (_) {
+    return false;
+  }
+  const relativePath = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^[/\\]+/, '');
+  const filePath = path.resolve(publicDirectory, relativePath);
+  const relative = path.relative(publicDirectory, filePath);
+  if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return false;
+
+  let stats;
+  try {
+    stats = fs.statSync(filePath);
+  } catch (_) {
+    return false;
+  }
+  if (!stats.isFile()) return false;
+
+  response.writeHead(200, {
+    'Content-Type': contentTypes[path.extname(filePath)] || 'application/octet-stream',
+  });
+  response.end(fs.readFileSync(filePath));
+  return true;
+}
 
 function createResponse(response) {
   let statusCode = 200;
@@ -31,9 +65,7 @@ function createResponse(response) {
 
 const server = http.createServer((request, response) => {
   const url = new URL(request.url, `http://${request.headers.host}`);
-  if (url.pathname === '/' && request.method === 'GET') {
-    response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'});
-    response.end(page);
+  if (request.method === 'GET' && servePublicFile(url.pathname, response)) {
     return;
   }
   if (url.pathname !== '/api/ocr') {

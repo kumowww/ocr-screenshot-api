@@ -10,21 +10,22 @@ test('loads in English and switches interface language and theme', async ({page}
   await page.goto('/');
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('heading', {name: 'Get text out of images. Make it editable.'})).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('Waiting for an image');
+  await expect(page.locator('#heroTitle')).toHaveText(/Get text out of images\.\s*Make it editable\./);
+  await expect(page.locator('#statusPill')).toHaveText('Waiting for an image');
 
-  await page.getByRole('combobox', {name: 'Interface language'}).selectOption('de');
+  const languageSelect = page.locator('#uiLangSelect');
+  await languageSelect.selectOption('de');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-  await expect(page.getByRole('heading', {name: '1. Bild hinzufügen'})).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('Warte auf ein Bild');
+  await expect(page.locator('#heroTag')).toHaveText('BILD ZU TEXT');
+  await expect(page.locator('#statusPill')).toHaveText('Warte auf ein Bild');
 
-  await page.getByRole('combobox', {name: 'Sprache der Benutzeroberfläche'}).selectOption('ru');
+  await languageSelect.selectOption('ru');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
-  await expect(page.getByRole('heading', {name: '1. Добавьте изображение'})).toBeVisible();
+  await expect(page.locator('#heroTag')).toHaveText('ИЗОБРАЖЕНИЕ В ТЕКСТ');
 
   const root = page.locator('html');
   await expect(root).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', {name: 'Сменить тему'}).click();
+  await page.locator('#themeToggle').click();
   await expect(root).toHaveAttribute('data-theme', 'light');
 });
 
@@ -36,7 +37,7 @@ test('shows image-ready state after selecting a file', async ({page}) => {
     buffer: Buffer.from(tinyPng, 'base64'),
   });
 
-  await expect(page.getByRole('status')).toHaveText('Image ready');
-  await expect(page.locator('#preview')).toBeVisible();
-  await expect(page.getByRole('button', {name: 'Recognize'})).toBeEnabled();
+  await expect(page.locator('#statusPill')).toHaveText('Ready');
+  await expect(page.locator('#previewImg')).toBeVisible();
+  await expect(page.locator('#recognizeBtn')).toBeEnabled();
 });
