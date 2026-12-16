@@ -22,6 +22,25 @@ function httpError(status, message) {
   return error;
 }
 
+// Очистка результата от артефактов на картинках
+function extractCleanText(data) {
+  if (!data.lines || !data.lines.length) {
+    return (data.text || '').trim();
+  }
+  const cleanLines = data.lines
+    .filter((line) => {
+      const conf = line.confidence || 0;
+      const trimmed = (line.text || '').trim();
+      // Отбрасываем строки с низкой уверенностью и одиночные случайные символы
+      if (conf < 55) return false;
+      if (trimmed.length <= 2 && conf < 75) return false;
+      return /[a-zA-Zа-яА-ЯёЁ0-9\u4e00-\u9fa5\u3040-\u30ff]/.test(trimmed);
+    })
+    .map((line) => line.text.trim());
+
+  return cleanLines.join('\n').trim();
+}
+
 async function loadImage(source) {
   if (source.type === 'base64') return Buffer.from(source.value, 'base64');
 
@@ -78,7 +97,7 @@ module.exports = async (req, res) => {
     const image = await loadImage(check.source);
     const worker = await getWorker(check.lang);
     const { data } = await worker.recognize(image);
-    const text = (data.text || '').trim();
+    const text = extractCleanText(data);
     return res.status(200).json({
       success: true,
       language: detectLanguage(text),
