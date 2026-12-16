@@ -6,9 +6,16 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "dev": "vercel dev",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "test:e2e": "playwright test",
+    "test:api": "node --test test/api/*.test.js",
+    "test:server": "node test/support/server.js",
+    "test:integration": "node test/support/run-integration.js"
   },
   "dependencies": {
     "tesseract.js": "^5.1.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0"
   }
 }
