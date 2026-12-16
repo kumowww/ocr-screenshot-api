@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>textlens — OCR Screenshot & Image Scanner</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="/locales/i18n.js"></script>
   <style>
     :root {
       --bg: #0f1012;
@@ -21,7 +22,6 @@
       --btn-hover: #2d3139;
       --pill-bg: #1e2025;
       --glow-color: rgba(255, 255, 255, 0.08);
-      --doc-stripe: #c94a4a;
     }
 
     [data-theme="light"] {
@@ -39,7 +39,6 @@
       --btn-hover: #e5e7eb;
       --pill-bg: #f3f4f6;
       --glow-color: rgba(17, 24, 39, 0.07);
-      --doc-stripe: #b94444;
     }
 
     * {
@@ -60,7 +59,6 @@
       transition: background-color 0.2s, color 0.2s;
     }
 
-    /* Cursor-following ambient glow without grid lines */
     .cursor-bg {
       position: fixed;
       inset: 0;
@@ -87,38 +85,15 @@
     .logo {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 10px;
       font-weight: 700;
       font-size: 18px;
       letter-spacing: -0.02em;
     }
 
-    .logo-icon {
-      width: 18px;
+    .logo svg {
+      width: 22px;
       height: 22px;
-      border: 1.8px solid currentColor;
-      border-radius: 3px;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 0 3px;
-      gap: 2.5px;
-    }
-
-    .logo-stripe {
-      height: 2.5px;
-      width: 100%;
-      background-color: var(--doc-stripe);
-      border-radius: 1px;
-    }
-
-    .logo-line {
-      height: 1.5px;
-      width: 75%;
-      background-color: currentColor;
-      opacity: 0.55;
-      border-radius: 1px;
     }
 
     .logo-lens {
@@ -340,7 +315,6 @@
       font-family: monospace;
     }
 
-    /* Enlarges smoothly when selecting/adjusting an area for easier precision */
     .stage-wrapper {
       display: none;
       position: relative;
@@ -597,11 +571,12 @@
 
   <header>
     <div class="logo">
-      <div class="logo-icon" aria-hidden="true">
-        <div class="logo-stripe"></div>
-        <div class="logo-line"></div>
-        <div class="logo-line"></div>
-      </div>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="8" y1="13" x2="16" y2="13"/>
+        <line x1="8" y1="17" x2="13" y2="17"/>
+      </svg>
       <span>text<span class="logo-lens">lens</span></span>
     </div>
     <div class="header-controls">
@@ -717,6 +692,7 @@
 
   <script>
     const MAX_BYTES = 5 * 1024 * 1024;
+    const UI_STRINGS = window.TEXTLENS_I18N || {};
     const cursorBg = document.getElementById('cursorBg');
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('fileInput');
@@ -744,93 +720,6 @@
     const themeToggle = document.getElementById('themeToggle');
     const uiLangSelect = document.getElementById('uiLangSelect');
 
-    const UI_STRINGS = {
-      en: {
-        heroTag: 'IMAGE TO TEXT',
-        heroTitle: 'Get text out of images.<br/>Make it editable.',
-        heroSubtitle: 'Upload a screenshot, paste it from your clipboard, or add a link. Click and drag on the image to select a specific text area. The language is detected automatically.',
-        leftTitle: '1. Add an image',
-        rightTitle: '2. Result',
-        selectArea: 'Select area',
-        fullImage: 'Full image',
-        clear: 'Clear',
-        dropTitle: 'Drop an image here',
-        dropSub: 'or click to choose a file, up to 5 MB',
-        chooseFile: 'Choose file',
-        pasteHint: 'You can also paste a screenshot: <kbd>Ctrl</kbd> + <kbd>V</kbd>',
-        cropHint: 'Click or drag on image to select text area',
-        loadBtn: 'Load',
-        autoLang: 'Language: Auto',
-        recognizeBtn: 'Recognize',
-        langPrefix: 'Language:',
-        notDetected: 'Not detected',
-        confPrefix: 'Confidence:',
-        waiting: 'Waiting for an image',
-        ready: 'Ready',
-        placeholder: 'Recognized text will appear here...',
-        copyBtn: 'Copy text',
-        copied: 'Copied!',
-        privacyNote: 'Images from your device are processed in your browser. Image links are processed through the API.',
-        feedbackNote: 'Feedback or questions? <a href="https://github.com/kumowww/ocr-screenshot-api/issues" target="_blank" rel="noopener">Open an issue on GitHub</a>',
-      },
-      de: {
-        heroTag: 'BILD ZU TEXT',
-        heroTitle: 'Text aus Bildern extrahieren.<br/>Sofort bearbeitbar.',
-        heroSubtitle: 'Lade einen Screenshot hoch, füge ihn aus der Zwischenablage ein oder nutze einen Link. Ziehe einen Rahmen über den gewünschten Textbereich. Die Sprache wird automatisch erkannt.',
-        leftTitle: '1. Bild hinzufügen',
-        rightTitle: '2. Ergebnis',
-        selectArea: 'Bereich wählen',
-        fullImage: 'Ganzes Bild',
-        clear: 'Leeren',
-        dropTitle: 'Bild hier ablegen',
-        dropSub: 'oder klicken, um eine Datei bis 5 MB zu wählen',
-        chooseFile: 'Datei wählen',
-        pasteHint: 'Screenshot auch einfügen mit: <kbd>Strg</kbd> + <kbd>V</kbd>',
-        cropHint: 'Klicken oder ziehen, um einen Textbereich zu wählen',
-        loadBtn: 'Laden',
-        autoLang: 'Sprache: Auto',
-        recognizeBtn: 'Erkennen',
-        langPrefix: 'Sprache:',
-        notDetected: 'Nicht erkannt',
-        confPrefix: 'Genauigkeit:',
-        waiting: 'Warte auf ein Bild',
-        ready: 'Bereit',
-        placeholder: 'Erkannter Text erscheint hier...',
-        copyBtn: 'Text kopieren',
-        copied: 'Kopiert!',
-        privacyNote: 'Bilder von deinem Gerät werden im Browser verarbeitet. Bild-Links laufen über die API.',
-        feedbackNote: 'Feedback oder Fragen? <a href="https://github.com/kumowww/ocr-screenshot-api/issues" target="_blank" rel="noopener">Issue auf GitHub öffnen</a>',
-      },
-      ru: {
-        heroTag: 'ИЗОБРАЖЕНИЕ В ТЕКСТ',
-        heroTitle: 'Извлекайте текст из картинок.<br/>Делайте его редактируемым.',
-        heroSubtitle: 'Загрузите скриншот, вставьте из буфера обмена или укажите ссылку. Нажмите и выделите область текста на изображении. Язык определяется автоматически.',
-        leftTitle: '1. Добавить изображение',
-        rightTitle: '2. Результат',
-        selectArea: 'Выделить область',
-        fullImage: 'Всё изображение',
-        clear: 'Очистить',
-        dropTitle: 'Перетащите изображение сюда',
-        dropSub: 'или нажмите для выбора файла, до 5 МБ',
-        chooseFile: 'Выбрать файл',
-        pasteHint: 'Можно вставить скриншот: <kbd>Ctrl</kbd> + <kbd>V</kbd>',
-        cropHint: 'Нажмите или выделите область текста на картинке',
-        loadBtn: 'Загрузить',
-        autoLang: 'Язык: Auto',
-        recognizeBtn: 'Распознать',
-        langPrefix: 'Язык:',
-        notDetected: 'Не определён',
-        confPrefix: 'Точность:',
-        waiting: 'Ожидание изображения',
-        ready: 'Готово',
-        placeholder: 'Распознанный текст появится здесь...',
-        copyBtn: 'Копировать текст',
-        copied: 'Скопировано!',
-        privacyNote: 'Изображения с устройства обрабатываются в браузере. Ссылки обрабатываются через API.',
-        feedbackNote: 'Есть вопросы или идеи? <a href="https://github.com/kumowww/ocr-screenshot-api/issues" target="_blank" rel="noopener">Открыть issue на GitHub</a>',
-      },
-    };
-
     let currentSourceType = null;
     let currentImageUrl = null;
     let cropRect = null;
@@ -838,11 +727,11 @@
     let lastDetectedLangKey = null;
 
     function getUiDict() {
-      return UI_STRINGS[uiLangSelect.value] || UI_STRINGS.en;
+      return UI_STRINGS[uiLangSelect.value] || UI_STRINGS.en || {};
     }
 
     function applyUiLanguage(langCode) {
-      const d = UI_STRINGS[langCode] || UI_STRINGS.en;
+      const d = UI_STRINGS[langCode] || UI_STRINGS.en || {};
       document.documentElement.lang = langCode;
       document.getElementById('heroTag').textContent = d.heroTag;
       document.getElementById('heroTitle').innerHTML = d.heroTitle;
@@ -884,13 +773,11 @@
       applyUiLanguage(uiLangSelect.value);
     });
 
-    // Cursor-tracking background glow
     window.addEventListener('pointermove', (e) => {
       cursorBg.style.setProperty('--mx', `${e.clientX}px`);
       cursorBg.style.setProperty('--my', `${e.clientY}px`);
     }, { passive: true });
 
-    // Theme toggle
     const savedTheme = localStorage.getItem('theme') || 'dark';
     document.documentElement.setAttribute('data-theme', savedTheme);
     themeToggle.textContent = savedTheme === 'dark' ? '☾' : '☀';
@@ -1007,7 +894,6 @@
 
     clearImgBtn.addEventListener('click', resetAll);
 
-    // Interactive 4-sided crop box (4 edges + 4 corners)
     function renderCropBox() {
       if (!cropRect || cropRect.w < 6 || cropRect.h < 6) {
         cropBox.classList.remove('active');
@@ -1052,7 +938,6 @@
       const rect = cropOverlay.getBoundingClientRect();
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      // Account for CSS transform scale on stageWrapper
       const scaleX = rect.width / (cropOverlay.offsetWidth || 1);
       const scaleY = rect.height / (cropOverlay.offsetHeight || 1);
       const maxW = cropOverlay.offsetWidth;
@@ -1233,7 +1118,6 @@
       return validLines.join('\n').trim();
     }
 
-    // Detects concrete language rather than returning "Auto"
     function detectLanguageKey(text) {
       if (!text || !text.trim()) return null;
       if (/[\u4e00-\u9fa5]/.test(text)) return 'zh';
@@ -1246,7 +1130,7 @@
 
       const selected = langSelect.value;
       if (selected !== 'eng+deu+rus') {
-        const map = { eng: 'en', deu: 'de', rus: 'ru', spa: 'es', fra: 'fr', ita: 'it', por: 'pt' };
+        const map = { eng: 'en', deu: 'de', rus: 'ru', spa: 'en', fra: 'en', ita: 'en', por: 'en' };
         return map[selected] || 'en';
       }
 
@@ -1261,18 +1145,8 @@
 
     function formatDetectedLanguage(key) {
       if (!key) return getUiDict().notDetected;
-      const names = {
-        en: { en: 'English', de: 'Englisch', ru: 'Английский' },
-        de: { en: 'German', de: 'Deutsch', ru: 'Немецкий' },
-        ru: { en: 'Russian', de: 'Russisch', ru: 'Русский' },
-        uk: { en: 'Ukrainian', de: 'Ukrainisch', ru: 'Украинский' },
-        zh: { en: 'Chinese', de: 'Chinesisch', ru: 'Китайский' },
-        ja: { en: 'Japanese', de: 'Japanisch', ru: 'Японский' },
-        pl: { en: 'Polish', de: 'Polnisch', ru: 'Польский' },
-        tr: { en: 'Turkish', de: 'Türkisch', ru: 'Турецкий' },
-      };
-      const ui = uiLangSelect.value;
-      return names[key]?.[ui] || names[key]?.en || 'English';
+      const names = getUiDict().langNames || {};
+      return names[key] || UI_STRINGS.en?.langNames?.[key] || 'English';
     }
 
     recognizeBtn.addEventListener('click', async () => {
