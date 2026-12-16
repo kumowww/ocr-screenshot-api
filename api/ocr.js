@@ -22,7 +22,7 @@ function httpError(status, message) {
   return error;
 }
 
-// Очистка результата от артефактов на картинках
+// Filter out low-confidence noise and random artifacts from non-text areas
 function extractCleanText(data) {
   if (!data.lines || !data.lines.length) {
     return (data.text || '').trim();
@@ -31,7 +31,6 @@ function extractCleanText(data) {
     .filter((line) => {
       const conf = line.confidence || 0;
       const trimmed = (line.text || '').trim();
-      // Отбрасываем строки с низкой уверенностью и одиночные случайные символы
       if (conf < 55) return false;
       if (trimmed.length <= 2 && conf < 75) return false;
       return /[a-zA-Zа-яА-ЯёЁ0-9\u4e00-\u9fa5\u3040-\u30ff]/.test(trimmed);
