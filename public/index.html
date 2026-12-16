@@ -8,7 +8,7 @@
   <style>
     :root {
       --bg: #0f1012;
-      --card: #16181c;
+      --card: rgba(22, 24, 28, 0.9);
       --card-inner: #111215;
       --border: #272a30;
       --border-dashed: #383c45;
@@ -19,12 +19,13 @@
       --btn-secondary: #22252b;
       --btn-hover: #2d3139;
       --pill-bg: #1e2025;
-      --crop-accent: #ffffff;
+      --glow-color: rgba(255, 255, 255, 0.09);
+      --grid-line: rgba(255, 255, 255, 0.03);
     }
 
     [data-theme="light"] {
       --bg: #f4f5f7;
-      --card: #ffffff;
+      --card: rgba(255, 255, 255, 0.92);
       --card-inner: #f9fafb;
       --border: #e5e7eb;
       --border-dashed: #cbd5e1;
@@ -35,7 +36,8 @@
       --btn-secondary: #f3f4f6;
       --btn-hover: #e5e7eb;
       --pill-bg: #f3f4f6;
-      --crop-accent: #2563eb;
+      --glow-color: rgba(17, 24, 39, 0.08);
+      --grid-line: rgba(17, 24, 39, 0.035);
     }
 
     * {
@@ -51,7 +53,27 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
       transition: background-color 0.2s, color 0.2s;
+    }
+
+    /* Cursor-reactive background layer */
+    .cursor-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(620px circle at var(--mx, 50%) var(--my, 30%), var(--glow-color), transparent 65%),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
+    }
+
+    header, .hero, main, footer {
+      position: relative;
+      z-index: 1;
     }
 
     header {
@@ -156,6 +178,7 @@
 
     .panel {
       background: var(--card);
+      backdrop-filter: blur(8px);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 20px;
@@ -204,7 +227,6 @@
       border-color: var(--accent);
     }
 
-    /* Dropzone & Interactive Crop Stage */
     .dropzone {
       position: relative;
       min-height: 250px;
@@ -239,7 +261,6 @@
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      pointer-events: none;
     }
 
     .drop-placeholder svg {
@@ -247,626 +268,25 @@
       height: 24px;
       margin-bottom: 4px;
       color: var(--text);
+      pointer-events: none;
     }
 
     .drop-placeholder strong {
       font-size: 14px;
       font-weight: 600;
+      pointer-events: none;
     }
 
     .drop-placeholder span {
       font-size: 12px;
       color: var(--text-muted);
-    }
-
-    kbd {
-      background: var(--btn-secondary);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 1px 5px;
-      font-size: 11px;
-      font-family: monospace;
-    }
-
-    /* Image container and Google/Yandex-style selection frame */
-    .stage-wrapper {
-      display: none;
-      position: relative;
-      max-width: 100%;
-      max-height: 360px;
-      line-height: 0;
-      touch-action: none;
-    }
-
-    .stage-wrapper.active {
-      display: inline-block;
-    }
-
-    #previewImg {
-      display: block;
-      max-width: 100%;
-      max-height: 360px;
-      width: auto;
-      height: auto;
-      border-radius: 6px;
       pointer-events: none;
     }
 
-    .crop-hint-badge {
-      position: absolute;
-      bottom: 8px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 16, 18, 0.82);
-      color: #fff;
-      font-size: 11px;
-      line-height: 1.2;
-      padding: 5px 10px;
-      border-radius: 999px;
-      pointer-events: none;
-      white-space: nowrap;
-      backdrop-filter: blur(4px);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      transition: opacity 0.2s;
-    }
-
-    .crop-overlay {
-      position: absolute;
-      inset: 0;
-      cursor: crosshair;
-    }
-
-    .crop-box {
-      position: absolute;
-      border: 2px solid #ffffff;
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
-      cursor: move;
-      display: none;
-    }
-
-    .crop-box.active {
-      display: block;
-    }
-
-    /* Rule-of-thirds grid inside the selection box */
-    .crop-grid {
-      position: absolute;
-      inset: 0;
-      background-image:
-        linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px);
-      background-size: 33.33% 33.33%;
-      pointer-events: none;
-    }
-
-    /* 4 sides (wide hit-areas + visual ticks) */
-    .edge {
-      position: absolute;
-      z-index: 2;
-    }
-    .edge-n { top: -8px; left: 10px; right: 10px; height: 16px; cursor: ns-resize; }
-    .edge-s { bottom: -8px; left: 10px; right: 10px; height: 16px; cursor: ns-resize; }
-    .edge-w { left: -8px; top: 10px; bottom: 10px; width: 16px; cursor: ew-resize; }
-    .edge-e { right: -8px; top: 10px; bottom: 10px; width: 16px; cursor: ew-resize; }
-
-    .edge-n::after, .edge-s::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: 24px;
-      height: 3px;
-      background: #fff;
-      border-radius: 2px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.6);
-    }
-
-    .edge-w::after, .edge-e::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: 3px;
-      height: 24px;
-      background: #fff;
-      border-radius: 2px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.6);
-    }
-
-    /* 4 corners */
-    .handle {
-      position: absolute;
-      width: 16px;
-      height: 16px;
-      z-index: 3;
-    }
-    .handle::after {
-      content: "";
-      position: absolute;
-      width: 12px;
-      height: 12px;
-      border-color: #ffffff;
-      border-style: solid;
-      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.7));
-    }
-
-    .handle-nw { top: -4px; left: -4px; cursor: nwse-resize; }
-    .handle-nw::after { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 3px; }
-
-    .handle-ne { top: -4px; right: -4px; cursor: nesw-resize; }
-    .handle-ne::after { top: 0; right: 0; border-width: 3px 3px 0 0; border-top-right-radius: 3px; }
-
-    .handle-sw { bottom: -4px; left: -4px; cursor: nesw-resize; }
-    .handle-sw::after { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-bottom-left-radius: 3px; }
-
-    .handle-se { bottom: -4px; right: -4px; cursor: nwse-resize; }
-    .handle-se::after { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-bottom-right-radius: 3px; }
-
-    .url-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .url-row input {
-      flex: 1;
-      padding: 10px 12px;
-      background: var(--card-inner);
-    }
-
-    .btn-secondary {
-      padding: 10px 16px;
-      background: var(--btn-secondary);
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-secondary:hover {
-      background: var(--btn-hover);
-    }
-
-    .controls-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .controls-row select {
-      padding: 11px 12px;
-      background: var(--card-inner);
-      cursor: pointer;
-      width: 100%;
-    }
-
-    .btn-primary {
-      padding: 11px 18px;
-      background: var(--accent);
-      color: var(--accent-text);
-      font-weight: 600;
-      border: none;
-      cursor: pointer;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      opacity: 0.9;
-    }
-
-    .btn-primary:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .pill {
-      background: var(--pill-bg);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 5px 12px;
+    .choose-file-btn {
+      margin-top: 4px;
+      padding: 6px 12px;
       font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    textarea {
-      width: 100%;
-      flex: 1;
-      min-height: 230px;
-      resize: vertical;
-      background: var(--card-inner);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 14px;
-      line-height: 1.55;
-      outline: none;
-    }
-
-    .result-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-
-    footer {
-      margin-top: auto;
-      padding: 36px 20px 28px;
-      text-align: center;
-      font-size: 12px;
-      color: var(--text-muted);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    footer a {
-      color: var(--text);
-      text-decoration: underline;
-    }
-
-    .github-credit {
-      margin-top: 6px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-muted);
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="logo">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-        <polyline points="14 2 14 8 20 8"/>
-        <line x1="8" y1="13" x2="16" y2="13"/>
-        <line x1="8" y1="17" x2="13" y2="17"/>
-      </svg>
-      <span>textlens</span>
-    </div>
-    <div class="header-controls">
-      <button class="theme-btn" id="themeToggle" title="Toggle theme" aria-label="Toggle theme">☾</button>
-    </div>
-  </header>
-
-  <section class="hero">
-    <div class="hero-tag">IMAGE TO TEXT</div>
-    <h1>Get text out of images.<br/>Make it editable.</h1>
-    <p>Upload a screenshot, paste it from your clipboard, or add a link. Click and drag on the image to select a specific text area.</p>
-  </section>
-
-  <main class="grid">
-    <!-- Left Card -->
-    <section class="panel">
-      <div class="panel-header">
-        <span class="panel-title">1. Add an image</span>
-        <div class="crop-toolbar" id="cropToolbar">
-          <button type="button" class="mini-btn" id="selectAreaBtn">Select area</button>
-          <button type="button" class="mini-btn" id="resetCropBtn" style="display:none;">Full image</button>
-          <button type="button" class="mini-btn" id="clearImgBtn">Clear</button>
-        </div>
-      </div>
-
-      <div class="dropzone" id="dropzone">
-        <input type="file" id="fileInput" accept="image/*" hidden />
-        <div class="drop-placeholder" id="dropPlaceholder">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="12" y1="19" x2="12" y2="5"/>
-            <polyline points="5 12 12 5 19 12"/>
-          </svg>
-          <strong>Drop an image here</strong>
-          <span>or click to choose a file, up to 5 MB</span>
-          <span>You can also paste a screenshot: <kbd>Ctrl</kbd> + <kbd>V</kbd></span>
-        </div>
-
-        <div class="stage-wrapper" id="stageWrapper">
-          <img id="previewImg" alt="Uploaded preview" crossorigin="anonymous" />
-          <div class="crop-hint-badge" id="cropHintBadge">Click or drag on image to select text area</div>
-          <div class="crop-overlay" id="cropOverlay">
-            <div class="crop-box" id="cropBox">
-              <div class="crop-grid"></div>
-              <div class="edge edge-n" data-action="n"></div>
-              <div class="edge edge-s" data-action="s"></div>
-              <div class="edge edge-w" data-action="w"></div>
-              <div class="edge edge-e" data-action="e"></div>
-              <div class="handle handle-nw" data-action="nw"></div>
-              <div class="handle handle-ne" data-action="ne"></div>
-              <div class="handle handle-sw" data-action="sw"></div>
-              <div class="handle handle-se" data-action="se"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="url-row">
-        <input type="text" id="urlInput" placeholder="https://example.com/image.png" />
-        <button type="button" class="btn-secondary" id="loadUrlBtn">Load</button>
-      </div>
-
-      <div class="controls-row">
-        <select id="langSelect" aria-label="OCR Language">
-          <option value="eng+deu+rus">Auto: English, German, Russian</option>
-          <option value="eng">English</option>
-          <option value="rus">Russian (Русский)</option>
-          <option value="deu">German (Deutsch)</option>
-          <option value="spa">Spanish (Español)</option>
-          <option value="fra">French (Français)</option>
-          <option value="ita">Italian (Italiano)</option>
-          <option value="por">Portuguese (Português)</option>
-          <option value="pol">Polish (Polski)</option>
-          <option value="ukr">Ukrainian (Українська)</option>
-          <option value="tur">Turkish (Türkçe)</option>
-          <option value="jpn">Japanese (日本語)</option>
-          <option value="chi_sim">Chinese Simplified (中文 简体)</option>
-        </select>
-        <button type="button" class="btn-primary" id="recognizeBtn" disabled>Recognize</button>
-      </div>
-    </section>
-
-    <!-- Right Card -->
-    <section class="panel">
-      <div class="panel-header">
-        <span class="panel-title">2. Result</span>
-      </div>
-
-      <div class="pills">
-        <span class="pill" id="langPill">Language: Not detected</span>
-        <span class="pill" id="confPill">Confidence: -</span>
-        <span class="pill" id="statusPill">Waiting for an image</span>
-      </div>
-
-      <textarea id="resultText" placeholder="Recognized text will appear here..."></textarea>
-
-      <div class="result-footer">
-        <button type="button" class="btn-secondary" id="copyBtn">Copy text</button>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div>Images from your device are processed in your browser. Image links are processed through the API.</div>
-    <div>Feedback or questions? <a href="https://github.com/kumowww/ocr-screenshot-api/issues" target="_blank" rel="noopener">Open an issue on GitHub</a></div>
-    <div class="github-credit">created Github: <a href="https://github.com/kumowww" target="_blank" rel="noopener">kumowww</a></div>
-  </footer>
-
-  <script>
-    const MAX_BYTES = 5 * 1024 * 1024;
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('fileInput');
-    const dropPlaceholder = document.getElementById('dropPlaceholder');
-    const stageWrapper = document.getElementById('stageWrapper');
-    const previewImg = document.getElementById('previewImg');
-    const cropOverlay = document.getElementById('cropOverlay');
-    const cropBox = document.getElementById('cropBox');
-    const cropHintBadge = document.getElementById('cropHintBadge');
-    const cropToolbar = document.getElementById('cropToolbar');
-    const selectAreaBtn = document.getElementById('selectAreaBtn');
-    const resetCropBtn = document.getElementById('resetCropBtn');
-    const clearImgBtn = document.getElementById('clearImgBtn');
-    const urlInput = document.getElementById('urlInput');
-    const loadUrlBtn = document.getElementById('loadUrlBtn');
-    const langSelect = document.getElementById('langSelect');
-    const recognizeBtn = document.getElementById('recognizeBtn');
-    const langPill = document.getElementById('langPill');
-    const confPill = document.getElementById('confPill');
-    const statusPill = document.getElementById('statusPill');
-    const resultText = document.getElementById('resultText');
-    const copyBtn = document.getElementById('copyBtn');
-    const themeToggle = document.getElementById('themeToggle');
-
-    let currentSourceType = null; // 'file' | 'url'
-    let currentImageUrl = null;
-    let cropRect = null; // { x, y, w, h } in rendered previewImg pixels
-    let dragState = null;
-
-    // Theme handling
-    const savedTheme = localStorage.getItem('theme') || 'dark';
-    document.documentElement.setAttribute('data-theme', savedTheme);
-    themeToggle.textContent = savedTheme === 'dark' ? '☾' : '☀';
-
-    themeToggle.addEventListener('click', () => {
-      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      localStorage.setItem('theme', next);
-      themeToggle.textContent = next === 'dark' ? '☾' : '☀';
-    });
-
-    // Image loading and reset
-    function setImageLoaded(src, type, rawUrl = null) {
-      currentSourceType = type;
-      currentImageUrl = rawUrl;
-      previewImg.src = src;
-      dropPlaceholder.style.display = 'none';
-      stageWrapper.classList.add('active');
-      dropzone.classList.add('has-image');
-      cropToolbar.classList.add('visible');
-      clearCropSelection();
-      recognizeBtn.disabled = false;
-      statusPill.textContent = 'Ready';
-    }
-
-    function resetAll() {
-      currentSourceType = null;
-      currentImageUrl = null;
-      previewImg.removeAttribute('src');
-      stageWrapper.classList.remove('active');
-      dropzone.classList.remove('has-image');
-      dropPlaceholder.style.display = 'flex';
-      cropToolbar.classList.remove('visible');
-      clearCropSelection();
-      recognizeBtn.disabled = true;
-      statusPill.textContent = 'Waiting for an image';
-      fileInput.value = '';
-    }
-
-    function handleFile(file) {
-      if (!file || !file.type.startsWith('image/')) {
-        statusPill.textContent = 'Please select an image file';
-        return;
-      }
-      if (file.size > MAX_BYTES) {
-        statusPill.textContent = 'Image exceeds 5 MB limit';
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (e) => setImageLoaded(e.target.result, 'file');
-      reader.readAsDataURL(file);
-    }
-
-    dropzone.addEventListener('click', (e) => {
-      if (!currentSourceType && e.target !== fileInput) {
-        fileInput.click();
-      }
-    });
-
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files[0]) handleFile(e.target.files[0]);
-    });
-
-    dropzone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      if (!currentSourceType) dropzone.classList.add('dragover');
-    });
-
-    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-
-    dropzone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
-    });
-
-    window.addEventListener('paste', (e) => {
-      const items = e.clipboardData?.items || [];
-      for (const item of items) {
-        if (item.type.startsWith('image/')) {
-          handleFile(item.getAsFile());
-          break;
-        }
-      }
-    });
-
-    loadUrlBtn.addEventListener('click', () => {
-      const url = urlInput.value.trim();
-      if (!url) return;
-      statusPill.textContent = 'Loading URL...';
-      // Attempt to render preview for interactive cropping; fallback to server API if CORS blocks canvas
-      previewImg.onerror = () => {
-        currentSourceType = 'url';
-        currentImageUrl = url;
-        recognizeBtn.disabled = false;
-        statusPill.textContent = 'URL ready (API mode)';
-      };
-      setImageLoaded(url, 'url', url);
-    });
-
-    clearImgBtn.addEventListener('click', resetAll);
-
-    // Interactive 4-sided crop box (4 edges + 4 corners)
-    function renderCropBox() {
-      if (!cropRect || cropRect.w < 6 || cropRect.h < 6) {
-        cropBox.classList.remove('active');
-        resetCropBtn.style.display = 'none';
-        selectAreaBtn.classList.remove('active');
-        cropHintBadge.style.opacity = '1';
-        return;
-      }
-      cropBox.style.left = `${cropRect.x}px`;
-      cropBox.style.top = `${cropRect.y}px`;
-      cropBox.style.width = `${cropRect.w}px`;
-      cropBox.style.height = `${cropRect.h}px`;
-      cropBox.classList.add('active');
-      resetCropBtn.style.display = 'inline-block';
-      selectAreaBtn.classList.add('active');
-      cropHintBadge.style.opacity = '0';
-    }
-
-    function clearCropSelection() {
-      cropRect = null;
-      renderCropBox();
-    }
-
-    // Place a centered selection frame on button click
-    selectAreaBtn.addEventListener('click', () => {
-      const w = previewImg.clientWidth;
-      const h = previewImg.clientHeight;
-      if (!w || !h) return;
-      cropRect = {
-        x: Math.round(w * 0.15),
-        y: Math.round(h * 0.15),
-        w: Math.round(w * 0.7),
-        h: Math.round(h * 0.35),
-      };
-      renderCropBox();
-    });
-
-    resetCropBtn.addEventListener('click', clearCropSelection);
-
-    function getPointerPos(e) {
-      const rect = cropOverlay.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      return {
-        x: Math.max(0, Math.min(rect.width, clientX - rect.left)),
-        y: Math.max(0, Math.min(rect.height, clientY - rect.top)),
-        maxW: rect.width,
-        maxH: rect.height,
-      };
-    }
-
-    function onPointerDown(e) {
-      if (!currentSourceType) return;
-      e.preventDefault();
-      const pos = getPointerPos(e);
-      const handleEl = e.target.closest('[data-action]');
-
-      if (handleEl) {
-        dragState = {
-          mode: handleEl.dataset.action, // n, s, w, e, nw, ne, sw, se
-          startX: pos.x,
-          startY: pos.y,
-          orig: { ...cropRect },
-        };
-      } else if (e.target === cropBox || cropBox.contains(e.target)) {
-        dragState = {
-          mode: 'move',
-          startX: pos.x,
-          startY: pos.y,
-          orig: { ...cropRect },
-        };
-      } else {
-        // Start drawing a new selection frame on click/drag
-        cropRect = { x: pos.x, y: pos.y, w: 0, h: 0 };
-        dragState = {
-          mode: 'draw',
-          startX: pos.x,
-          startY: pos.y,
-          orig: { ...cropRect },
-        };
-      }
-    }
-
-    function onPointerMove(e) {
-      if (!dragState) return;
-      e.preventDefault();
-      const pos = getPointerPos(e);
-      const dx = pos.x - dragState.startX;
-      const dy = pos.y - dragState.startY;
-      const o = dragState.orig;
-      const minSize = 16;
-
-      if (dragState.mode === 'draw') {
-        cropRect = {
-          x: Math.min(dragState.startX, pos.x),
-          y: Math.min(dragState.startY, pos.y),
-          w: Math.abs(dx),
-          h: Math.abs(dy),
-        };
-      } else if (dragState.mode === 'move') {
-        const nx = Math.max(0, Math.min(pos.maxW - o.w, o.x + dx));
-        const ny = Math.max(0, Math.min(pos.maxH - o.
+      font-weight: 600;
+      background: var(--btn-secondary);
+      cursor: pointer;
