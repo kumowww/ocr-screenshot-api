@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  ALLOWED_LANGS,
   MAX_IMAGE_BYTES,
   normalizeLang,
   isSafeImageUrl,
@@ -8,13 +9,22 @@ const {
   validateRequest,
 } = require('../lib/validate');
 
+test('ALLOWED_LANGS includes all 12 supported OCR languages', () => {
+  assert.equal(ALLOWED_LANGS.length, 12);
+  for (const code of ['eng', 'rus', 'deu', 'spa', 'fra', 'ita', 'por', 'pol', 'ukr', 'tur', 'jpn', 'chi_sim']) {
+    assert.ok(ALLOWED_LANGS.includes(code), `Missing language code: ${code}`);
+  }
+});
+
 test('normalizeLang uses the default and removes duplicates', () => {
   assert.equal(normalizeLang(undefined), 'eng+deu+rus');
   assert.equal(normalizeLang('deu+eng+deu'), 'deu+eng');
+  assert.equal(normalizeLang('fra+spa+ukr'), 'fra+spa+ukr');
 });
 
 test('normalizeLang rejects unknown codes and wrong types', () => {
-  assert.equal(normalizeLang('fra'), null);
+  assert.equal(normalizeLang('xxx'), null);
+  assert.equal(normalizeLang('eng+invalid'), null);
   assert.equal(normalizeLang(42), null);
 });
 
